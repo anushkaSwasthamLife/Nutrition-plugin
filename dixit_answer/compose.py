@@ -295,6 +295,8 @@ class Composer:
                         d.lines.append(lock("T", text or P.text("position_none", food=name(fid))))
                         if pos is not None and pos.allowed in ("depends_on_status", "no"):
                             d.lines.append(lock("T", "The nutrition facts below are for information only, not permission."))
+            elif block == "alternative":
+                self._alternative_block(plan, d, lock, person, blocked, name)
             elif block == "food_facts":
                 for fid in plan.focus_foods:
                     if fid in blocked:
@@ -382,6 +384,32 @@ class Composer:
         return "Kept in mind for you: " + _join(parts) + "."
 
     # ---------- allergy / avoid notes ----------
+    def _alternative_block(self, plan, d: Draft, lock, person, blocked: set, name) -> None:
+        """"What can I have instead of peanuts?": only the programme's own options for that meal step, with the food itself and anything
+        this person cannot have left out. A food with no approved alternative gets that said, never an invented swap."""
+        steps = self.s.golden.data.get("amount_options", {})
+        options = {fid: step for step, cfg in steps.items() for o in cfg["options"] for fid in o["foods"]}
+        focus = list(plan.focus_foods) or sorted(f for f in blocked if f in options)[:2]     # "for this" with nothing said before: what they are allergic to
+        if not focus:
+            d.lines.append(lock("T", "Tell me which food you'd like an alternative for, and I'll check what the programme offers."))
+            return
+        for fid in focus:
+            name(fid)
+            if fid in blocked:
+                self._blocked_line(fid, person, d, lock)
+            step = options.get(fid)
+            if step is None:
+                text = (f"I don't have an approved alternative for {self.index.name(fid)} yet. "
+                        "Your Dixit coach can tell you what to use instead.")
+                d.exclusion_texts.append(text)               # it names the food only to say there is no swap (N24 skips such lines)
+                d.lines.append(lock("T", text))
+                continue
+            text = self.s.protocol_amount(step, set(blocked) | {fid})
+            if text and not text.lower().startswith(("the first step", "the sprouts step")):
+                d.lines.append(f"**Instead, for the {step} step of your meal:** " + lock("P", text))
+            elif text:
+                d.lines.append(lock("P", text))
+
     def _blocked_line(self, fid: str, person, d: Draft, lock, prefix: str = "") -> None:
         food = self.index.foods[fid]
         reason = self.recipes._block_reason(fid, person) if (self.recipes and person) else "what you told me"

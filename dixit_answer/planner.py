@@ -283,6 +283,9 @@ def make_plan(u: Understanding, state: ChatState, emergency: bool = False, aller
             blocks.append("boundary")
         if not plan.focus_foods:
             blocks = [b for b in blocks if b != "food_position"] + ["unknown_food"]
+    elif plan.type == "food_alternative":
+        plan.focus_foods = list(u.foods)[:2]
+        blocks += ["alternative"]
     elif plan.type == "neutral_nutrient_lookup":
         plan.focus_foods = u.foods
         blocks += ["lookup_facts"]
@@ -333,7 +336,7 @@ def make_plan(u: Understanding, state: ChatState, emergency: bool = False, aller
         blocks[blocks.index("protocol_full")] = "protocol_reminder"
     if u.wellbeing:
         blocks.insert(0, "support_opening")       # a kind line and where to get help, before the food answer
-    if plan.type in RECIPE_TYPES or plan.type in {"food_choice_guidance", "food_allowed", "protocol_permission", "personal_suitability", "unknown_food_question", "phrase_comparison"}:
+    if plan.type in RECIPE_TYPES or plan.type in {"food_choice_guidance", "food_alternative", "food_allowed", "protocol_permission", "personal_suitability", "unknown_food_question", "phrase_comparison"}:
         blocks.append("profile_note")        # says which allergies, conditions and diet the answer was checked against
     blocks.append("followup")
     if u.refuse_plan:

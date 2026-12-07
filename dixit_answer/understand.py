@@ -19,7 +19,7 @@ from .textnorm import clean, has_phrase
 
 TYPES = [
     "emergency", "followup_reply", "neutral_nutrient_lookup", "neutral_food_comparison", "source_fact_lookup",
-    "food_allowed", "protocol_permission", "personal_suitability", "meal_protocol_application",
+    "food_alternative", "food_allowed", "protocol_permission", "personal_suitability", "meal_protocol_application",
     "status_dependent_protocol_question", "food_choice_guidance", "meal_from_ingredients", "recipe_request",
     "protocol_explain", "support_struggle", "out_of_scope", "greeting_thanks",
 ]
@@ -88,6 +88,8 @@ MEAL_PROTOCOL = re.compile(r"\b(\d{1,2}\s*(?:am|pm)|after \d{1,2}|before \d{1,2}
                            r"eat more often|eating more often|more meals)\b")
 FREQUENCY = re.compile(r"\b(every (two|three|2|3|4|four|few) hours|small meals|frequent meals|small frequent|five meals|six meals|"
                        r"eat more often|eating more often|more meals|three meals|how many meals)\b")
+# "what alternative can i have for this", "instead of peanuts", "substitute for milk": a request for the programme's other option for a food
+ALTERNATIVE = re.compile(r"\b(?:alternatives?|alternate|substitutes?|substitution|replacement|replace|swap|in place of|instead of|instead)\b")
 PERMISSION = re.compile(r"\b(allowed|permitted|in the program|in the protocol|as per the program|does the program allow)\b")
 ALLOWED = re.compile(r"\b(can i (eat|have|take|drink)|should i (eat|have)|is it ok to (eat|have)|may i (eat|have))\b")
 CHOICE = re.compile(r"\b(cheat (?:day|meal)|treat day|binge|what (should|can|do) i (eat|have|cook)|what to eat|which (sabji|vegetable|food|foods|dal|fruit)|"
@@ -257,6 +259,8 @@ def classify(cleaned: str, foods: list[str], index: FoodIndex) -> str:
         return "special_diet"
     if foods and len(cleaned.split()) <= 4 and NUTRIENT_WORDS.search(cleaned) and not COMPARE.search(cleaned):
         return "neutral_nutrient_lookup"                   # "dal protein", "idli kcal"
+    if ALTERNATIVE.search(cleaned) and (foods or PRONOUNS & set(cleaned.split())):
+        return "food_alternative"
     if CHOICE.search(cleaned) or ((GOAL.search(cleaned) or PLAN_REQUEST.search(cleaned)) and not (INGREDIENTS.search(cleaned) and foods)):
         return "food_choice_guidance"
     if PERMISSION.search(cleaned) and foods:
@@ -716,6 +720,10 @@ def understand(text: str, state, index: FoodIndex, word_lists: dict, recipe_find
         rest = classify(" ".join(EXCLUDED_METRIC.sub(" ", cleaned).split()), foods, index)
         if rest in {"neutral_nutrient_lookup", "neutral_food_comparison"}:
             question_type = rest                           # "calories and GI of dal": the calories are answered, the GI declined
+    if question_type == "food_alternative" and not foods:
+        # "for this": the food the last answer was about, else the last food talked about; with neither, the answer uses the person's allergies
+        foods = list((getattr(state, "last_question", None) or {}).get("foods") or [])[:2] or list(state.foods_discussed[-1:])
+        u.foods = list(foods)
     u.frequency_question = bool(FREQUENCY.search(cleaned)) and question_type == "meal_protocol_application"
     if question_type == "out_of_scope" and not u.slot_fill and parse_status(cleaned):
         question_type = "status_dependent_protocol_question"       # "yes, my consultant confirmed it": a status statement
