@@ -53,6 +53,10 @@ class Services:
         """(locked text, fruit position or None). Fruit depends on diabetes status; unknown rules are said, never guessed."""
         return self.golden.position_for(food_id, self.index.foods[food_id], status or Status())
 
+    def restricted_position(self, food_id: str, status: Status | None = None):
+        """Like position_for, but ("", None) unless the programme restricts this food (fruit by status, sweets)."""
+        return self.golden.restricted_position(food_id, self.index.foods[food_id], status or Status())
+
     def between_meals(self) -> str:
         return self.golden.between_meals()
 

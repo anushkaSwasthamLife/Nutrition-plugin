@@ -31,6 +31,7 @@ MUTATIONS = {
     "limits bad max": (lambda d: d.condition_limits["limits"][0].update(daily_max=-1), "bad daily_max"),
     "amount option in two steps": (lambda d: d.golden_rules["amount_options"]["sprouts"]["options"][0]["foods"].append("FOOD-ALMOND"),
                                    "an option in both"),
+    "position category without a line": (lambda d: d.golden_rules["alternative_position_categories"].append("ghost"), "has no position"),
     "golden key missing":(lambda d: d.golden_rules.pop("fruit"), "missing 'fruit'"),
 }
 

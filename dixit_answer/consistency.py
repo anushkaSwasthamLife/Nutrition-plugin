@@ -117,6 +117,9 @@ def find_problems(data, library, index, environment: str) -> list[str]:
     for key in ("full", "reminder", "meal_place", "amounts", "fruit", "positions", "forbidden_claims"):
         if key not in data.golden_rules:
             problems.append(f"golden rules: missing '{key}'")
+    for category in data.golden_rules.get("alternative_position_categories", []):
+        if category not in data.golden_rules["positions"]:
+            problems.append(f"golden rules: alternative_position_categories names '{category}', which has no position")
     option_step: dict[str, str] = {}                 # a food in two steps would make "instead of X" ambiguous
     for step, cfg in data.golden_rules.get("amount_options", {}).items():
         if step not in data.golden_rules["amounts"]:

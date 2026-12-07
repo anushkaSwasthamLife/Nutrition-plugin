@@ -534,14 +534,19 @@ there is none: never an invented swap. A programme without a meal order has no o
 (`alternative_none`, `alternative_which`) are programme text, not code.
 
 - **A yes/no question keeps its own answer.** "Can I eat poha instead of rice" and "is jaggery ok instead of sugar" are not
-  requests for an alternative (they start with can/may/should or ask "is it ok"), so they keep the allowed / not-allowed route and
-  the programme's position is never dropped. Bare "instead", "replace" and "replacement" do not count on their own.
+  requests for an alternative (they start with can/may/should or ask "is it ok"), so they keep the allowed / not-allowed route.
+  Bare "instead", "replace" and "replacement" do not count on their own.
+- **The programme's position comes first, whatever the phrasing.** "Jaggery instead of sugar", "what about mango instead of
+  apple" and "honey as a substitute for sugar" are answered as alternatives, but a food the programme restricts gets its position
+  line before the alternatives: fruit (the status-dependent fruit rule) and the categories listed in
+  `alternative_position_categories` in `golden_rules.json` (sweet). A plain allowed food gets no extra line, and the same line is
+  never shown twice. Start-up check: each listed category must have a position.
 - **"For this"** means the food of the answer just before. With nothing from the previous turn it uses the person's *allergies*
   only (not the diet or avoid list), and with no allergy it asks which food.
 - **A glucose reading wins.** "My sugar is 250, what can I have instead of rice" is still answered as a reading.
 - **Start-up check:** a food may be an option in only one step (`consistency.py`).
 - **Not done:** Roman Hindi ("peanut ki jagah ...") is not read as an alternative; it needs a glossary entry and a native speaker's
-  review. Tests: `tests/test_food_alternative.py`; eval cases FA-01 to FA-04 (EV-0.3.0).
+  review. Tests: `tests/test_food_alternative.py`; eval cases FA-01 to FA-06 (EV-0.3.0).
 
 ## Wishes, unlisted foods and amounts (21 Oct 2026)
 

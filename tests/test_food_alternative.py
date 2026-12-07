@@ -99,6 +99,46 @@ def test_roman_hindi_is_not_read_as_an_alternative_yet(engine):
     assert r.type != "food_alternative" and "don't have an approved alternative" not in r.answer
 
 
+# ---------- re-review of PR 6: a sweet or a fruit gets the programme's position before any alternative ----------
+
+DIABETIC = {"allergies": [], "diet_type": "vegetarian", "conditions": ["type 2 diabetes"], "diabetes_status": "diabetic"}
+
+
+@pytest.mark.parametrize("message", ["jaggery instead of sugar", "is jaggery a good alternative to sugar", "what about jaggery instead of sugar",
+                                     "i will use jaggery instead of sugar", "honey as a substitute for sugar"])
+def test_a_sweet_gets_the_programmes_position_before_the_alternative(engine, message):
+    r = ask(engine, message, profile=DIABETIC)[-1]
+    assert r.type == "food_alternative", message
+    assert "reduce sugar and sweets" in r.answer, message
+    assert r.answer.index("reduce sugar and sweets") < r.answer.index("approved alternative"), message
+    assert r.answer.count("reduce sugar and sweets") == 1          # jaggery and sugar share one line
+
+
+def test_a_fruit_gets_the_status_dependent_position_for_a_diabetic(engine):
+    r = ask(engine, "what about mango instead of apple", profile=DIABETIC)[-1]
+    assert r.type == "food_alternative"
+    assert "no fruit and no sweets" in r.answer and "approved alternative" in r.answer
+    assert r.answer.count("no fruit and no sweets") == 1
+    assert not [c for c in r.checks if not c["passed"]]
+
+
+def test_a_fruit_with_no_status_says_the_rule_depends_on_it(engine):
+    r = ask(engine, "what about mango instead of apple", profile={"allergies": []})[-1]
+    assert "depends on your diabetes status" in r.answer
+
+
+def test_a_plain_allowed_food_gets_no_position_line(engine):
+    r = ask(engine, "what can i have instead of peanuts", profile=DIABETIC)[-1]
+    assert "reduce sugar" not in r.answer and "fruit" not in r.answer.lower() and "4 almonds and 4 walnuts" in r.answer
+
+
+def test_the_position_categories_come_from_the_data(engine):
+    assert engine.data.golden_rules["alternative_position_categories"] == ["sweet"]
+    import inspect
+    from dixit_answer.compose import Composer
+    assert "sweet" not in inspect.getsource(Composer._alternative_block)
+
+
 # ---------- review of PR 6: "for this" and the person's own filters ----------
 
 def test_for_this_uses_only_the_allergy_not_the_diet(engine):

@@ -143,6 +143,14 @@ class GoldenRules:
             return self.data["unknown_position"].format(food=name), None
         return template.format(food=name[:1].upper() + name[1:]), None
 
+    def restricted_position(self, food_id: str, food: dict, status: Status) -> tuple[str, FruitPosition | None]:
+        """The position line for a food whose answer is not a plain "allowed": the status food rule (fruit) and the categories the
+        pack lists as `alternative_position_categories` (sweet). ("", None) for any other food, or when the programme says nothing."""
+        text, pos = self.position_for(food_id, food, status)
+        if pos is not None or food["category"] in self.data.get("alternative_position_categories", []):
+            return text, pos
+        return "", None
+
     # ------------------------------------------------------------- recipes
     def recipe_violations(self, foods: list[str], index_foods: dict, status: Status, kind: str, meal_place: str) -> list[tuple[str, str]]:
         """[(tag, reason)] for a recipe. Conservative: fruit only passes for a confirmed non-diabetic status."""

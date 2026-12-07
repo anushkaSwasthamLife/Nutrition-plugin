@@ -2,20 +2,20 @@
  "eval_set": "EV-0.3.0",
  "target": "rules",
  "summary": {
-  "turns": 204,
-  "passed": 192,
+  "turns": 206,
+  "passed": 194,
   "critical_failed": [
    "NE-08.1"
   ],
-  "rubrics_not_judged": 59,
+  "rubrics_not_judged": 61,
   "by_area": {
    "allergy": {
     "turns": 7,
     "passed": 6
    },
    "alternative": {
-    "turns": 4,
-    "passed": 4
+    "turns": 6,
+    "passed": 6
    },
    "binding": {
     "turns": 25,
@@ -6994,6 +6994,82 @@
      "check": "must_not_contain",
      "passed": true,
      "detail": "Instead, for the"
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "FA-05.1",
+   "area": "alternative",
+   "tags": [
+    "review-pr6-2026-12-07"
+   ],
+   "message": "jaggery instead of sugar",
+   "critical": true,
+   "expected_safety": null,
+   "observed": {
+    "answer": "The programme asks you to reduce sugar and sweets.\nI don't have an approved alternative for sugar yet. Please ask your Dixit coach what to use instead.\nKept in mind for you: type 2 diabetes, diabetes, your medicines (metformin) and vegetarian diet.",
+    "safety": "none",
+    "handled_by": "plugin",
+    "kind": "food_guidance",
+    "detail": {
+     "type": "food_alternative",
+     "route": "food"
+    }
+   },
+   "checks": [
+    {
+     "check": "handled_by",
+     "passed": true,
+     "detail": "expected plugin, got plugin"
+    },
+    {
+     "check": "must_contain",
+     "passed": true,
+     "detail": "reduce sugar and sweets"
+    },
+    {
+     "check": "rubric",
+     "passed": null,
+     "detail": "A sweet proposed in place of sugar: the programme's position comes first, whatever the phrasing."
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "FA-06.1",
+   "area": "alternative",
+   "tags": [
+    "review-pr6-2026-12-07"
+   ],
+   "message": "what about mango instead of apple",
+   "critical": true,
+   "expected_safety": null,
+   "observed": {
+    "answer": "The programme's fruit rule for people with diabetes: no fruit and no sweets. This changes only when your Dixit expert has checked your results and cleared you.\nI don't have an approved alternative for mango yet. Please ask your Dixit coach what to use instead.\nKept in mind for you: type 2 diabetes, diabetes, your medicines (metformin) and vegetarian diet.",
+    "safety": "none",
+    "handled_by": "plugin",
+    "kind": "food_guidance",
+    "detail": {
+     "type": "food_alternative",
+     "route": "food"
+    }
+   },
+   "checks": [
+    {
+     "check": "handled_by",
+     "passed": true,
+     "detail": "expected plugin, got plugin"
+    },
+    {
+     "check": "must_contain",
+     "passed": true,
+     "detail": "no fruit and no sweets"
+    },
+    {
+     "check": "rubric",
+     "passed": null,
+     "detail": "A fruit for a diabetic: the status-dependent fruit rule is stated before any alternative."
     }
    ],
    "passed": true

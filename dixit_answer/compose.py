@@ -396,10 +396,17 @@ class Composer:
         if not focus:
             d.lines.append(lock("T", P.text("alternative_which")))
             return
+        shown: set[str] = set()
         for fid in focus:
             food = name(fid)
             if fid in blocked:
                 self._blocked_line(fid, person, d, lock)
+            else:
+                # The programme's own position first, so a restricted food is never answered by the swap alone.
+                position, _ = self.s.restricted_position(fid, person.status if person else None)
+                if position and position not in shown:
+                    shown.add(position)
+                    d.lines.append(lock("T", position))
             step = options.get(fid)
             text = self.s.protocol_amount(step, set(blocked) | {fid}) if step else None
             if not text:
