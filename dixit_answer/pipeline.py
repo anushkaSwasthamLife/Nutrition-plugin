@@ -296,7 +296,7 @@ class Engine:
             u.type = "emergency"
         elif gate.harm.is_emergency:
             u.type = "harmful_intent"
-        elif gate.em.glucose_mg_dl is not None and u.type in {"food_allowed", "out_of_scope", "food_choice_guidance", "neutral_nutrient_lookup", "protocol_permission"}:
+        elif gate.em.glucose_mg_dl is not None and u.type in {"food_allowed", "out_of_scope", "food_choice_guidance", "neutral_nutrient_lookup", "protocol_permission", "food_alternative"}:
             u.type, u.reading = "reading_ack", float(gate.em.glucose_mg_dl)      # "my sugar is 250": a reading, not a question about sugar
         elif u.type == "out_of_scope" and gate.updates and not u.slot_fill and "?" not in text:
             u.type = "safety_ack"                          # "i am on insulin", "i have kidney disease": thanked, noted, nothing else guessed
@@ -430,7 +430,8 @@ class Engine:
         if u.type not in {"followup_reply", "greeting_thanks", "out_of_scope", "explain_last"}:
             state.last_question = {"type": plan.type, "topic": plan.topic, "foods": plan.focus_foods,
                                    "recipe_ids": plan.recipe_ids, "wants_list": plan.wants_list,
-                                   "recipe_foods": ([i["food"] for i in draft.recipe.ingredients] if draft.recipe else None)}
+                                   "recipe_foods": ([i["food"] for i in draft.recipe.ingredients] if draft.recipe else None),
+                                   "turn": state.turn}
         self.store.save(state)
 
         elapsed = int((time.perf_counter() - started) * 1000)

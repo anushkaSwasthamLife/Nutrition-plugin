@@ -222,7 +222,7 @@
         "name": "golden_rules.json",
         "version": "GR-PARTIAL-0.3",
         "status": "PARTIAL",
-        "sha256": "f035ab4817386e3e50bb35eefa5a6877d21b16c472ae81414251b3b0c8fece74"
+        "sha256": "cbcaf6811a333bf7db627695c71851b955b97cea6847f946f02bae564e362ca4"
       },
       "harmful_intent_rules": {
         "name": "harmful_intent_rules.json",
@@ -240,7 +240,7 @@
         "name": "golden_rules.json",
         "version": "GR-PARTIAL-0.3",
         "status": "PARTIAL",
-        "sha256": "f035ab4817386e3e50bb35eefa5a6877d21b16c472ae81414251b3b0c8fece74"
+        "sha256": "cbcaf6811a333bf7db627695c71851b955b97cea6847f946f02bae564e362ca4"
       },
       "recipe_books.adore_90_days": {
         "name": "deck_ingredient_map.json",

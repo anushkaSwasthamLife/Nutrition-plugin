@@ -84,6 +84,8 @@
     "unknown_rule_text": "The programme has a specific fruit rule for this situation, and I can't state it here yet. Please check with your Dixit coach. Nutrition facts below are for information only and are not permission."
   },
 
+  "alternative_position_categories": ["sweet"],
+
   "positions": {
     "vegetable": "{food} is allowed in the programme. No vegetable is banned; what changes is how you eat.",
     "starchy_vegetable": "{food} is allowed in the programme. No vegetable is banned; what changes is how you eat.",
