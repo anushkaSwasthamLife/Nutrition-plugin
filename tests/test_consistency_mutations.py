@@ -29,7 +29,9 @@ MUTATIONS = {
     "swap unknown action": (lambda d: d.swap_table["repairs"][0].update(action="delete"), "unknown action"),
     "limits bad margin": (lambda d: d.condition_limits.update(release_margin=1.5), "release_margin"),
     "limits bad max": (lambda d: d.condition_limits["limits"][0].update(daily_max=-1), "bad daily_max"),
-    "golden key missing": (lambda d: d.golden_rules.pop("fruit"), "missing 'fruit'"),
+    "amount option in two steps": (lambda d: d.golden_rules["amount_options"]["sprouts"]["options"][0]["foods"].append("FOOD-ALMOND"),
+                                   "an option in both"),
+    "golden key missing":(lambda d: d.golden_rules.pop("fruit"), "missing 'fruit'"),
 }
 
 

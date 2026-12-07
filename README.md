@@ -525,6 +525,24 @@ After a dish search ("a meal with 326 kcal and 26 g protein"), short follow-ups 
 A full new request starts a new search; a different kind of question, or three quiet turns, ends it. After a recipe answer,
 "except onion" / "no paneer" give the same request without dishes that use that food. Tests: `tests/test_refinements.py`.
 
+## "What can I have instead of this?" (7 Dec 2026)
+
+A request for an alternative ("what can I have instead of peanuts", "substitute for milk", "alternative for this") is the question
+type `food_alternative`. It offers only the programme's own option for that meal step (`amount_options` in `golden_rules.json`),
+leaves out the food itself and anything this person cannot have, and says "I don't have an approved alternative for X yet" when
+there is none: never an invented swap. A programme without a meal order has no options, so it gets the same line. Both fixed lines
+(`alternative_none`, `alternative_which`) are programme text, not code.
+
+- **A yes/no question keeps its own answer.** "Can I eat poha instead of rice" and "is jaggery ok instead of sugar" are not
+  requests for an alternative (they start with can/may/should or ask "is it ok"), so they keep the allowed / not-allowed route and
+  the programme's position is never dropped. Bare "instead", "replace" and "replacement" do not count on their own.
+- **"For this"** means the food of the answer just before. With nothing from the previous turn it uses the person's *allergies*
+  only (not the diet or avoid list), and with no allergy it asks which food.
+- **A glucose reading wins.** "My sugar is 250, what can I have instead of rice" is still answered as a reading.
+- **Start-up check:** a food may be an option in only one step (`consistency.py`).
+- **Not done:** Roman Hindi ("peanut ki jagah ...") is not read as an alternative; it needs a glossary entry and a native speaker's
+  review. Tests: `tests/test_food_alternative.py`; eval cases FA-01 to FA-04 (EV-0.3.0).
+
 ## Wishes, unlisted foods and amounts (21 Oct 2026)
 
 A prompt-by-prompt review (about 200 realistic questions, English, Roman Hindi and Devanagari) found these gaps; each is fixed and tested:

@@ -117,12 +117,15 @@ def find_problems(data, library, index, environment: str) -> list[str]:
     for key in ("full", "reminder", "meal_place", "amounts", "fruit", "positions", "forbidden_claims"):
         if key not in data.golden_rules:
             problems.append(f"golden rules: missing '{key}'")
+    option_step: dict[str, str] = {}                 # a food in two steps would make "instead of X" ambiguous
     for step, cfg in data.golden_rules.get("amount_options", {}).items():
         if step not in data.golden_rules["amounts"]:
             problems.append(f"golden rules: amount options for '{step}' have no amount")
         for option in cfg["options"]:
             for fid in option["foods"]:
                 need(fid, f"golden rules amount option '{option['text']}'")
+                if option_step.setdefault(fid, step) != step:
+                    problems.append(f"golden rules: {fid} is an option in both '{option_step[fid]}' and '{step}'")
 
     # ---- doctor packs: a pack may only name foods, recipes and nutrients we have, and production needs the doctor's signature
     packs = data.doctor_packs

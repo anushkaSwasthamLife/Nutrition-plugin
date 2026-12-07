@@ -1,11 +1,17 @@
-"""'What can I have instead of this?': only the programme's own options, never an invented swap."""
+"""'What can I have instead of this?': only the programme's own options, never an invented swap. A yes/no question about a food
+("can I eat poha instead of rice") is not this: it keeps its own answer, so the programme's position is never dropped."""
+from types import SimpleNamespace
+
 import pytest
+
+from dixit_answer.explain import explain_lines
+from dixit_answer.understand import classify
 
 
 def ask(chat, *messages, profile=None):
     results, cid = [], None
     for message in messages:
-        r = chat.answer(message, cid, profile) if hasattr(chat, "answer") else None
+        r = chat.answer(message, cid, profile)
         cid = r.conversation_id
         results.append(r)
     return results
@@ -55,3 +61,97 @@ def test_for_this_with_nothing_said_before_asks_which_food(engine):
 def test_an_ordinary_instead_question_without_a_food_is_unchanged(engine):
     r = ask(engine, "what can i eat to reduce weight")[-1]
     assert r.type != "food_alternative"
+
+
+# ---------- review of PR 6: a question about a food keeps its allowed / not-allowed answer ----------
+
+@pytest.mark.parametrize("message", ["can i eat poha instead of rice", "can i have jaggery instead of sugar",
+                                     "is jaggery ok instead of sugar", "is peanut allowed instead of almonds",
+                                     "meal replacement shake ok", "can i replace rice with poha"])
+def test_a_yes_no_question_about_a_food_is_not_answered_as_an_alternative(engine, message):
+    r = ask(engine, message)[-1]
+    assert r.type != "food_alternative", message
+    assert "don't have an approved alternative" not in r.answer
+
+
+@pytest.mark.parametrize("message", ["what can i have instead of peanuts", "which can i eat instead of peanuts",
+                                     "can you suggest an alternative to peanuts", "swap peanuts", "what can replace peanuts"])
+def test_a_request_for_an_alternative_still_is_one(engine, message):
+    assert ask(engine, message)[-1].type == "food_alternative", message
+
+
+def test_classify_leaves_a_permission_question_alone(engine):
+    index = engine.index
+    foods = [f for f in index.foods if f in {"FOOD-PEANUT", "FOOD-ALMOND"}]
+    assert classify("is it allowed instead of almonds", foods, index) != "food_alternative"
+    assert classify("what alternative to almonds", foods, index) == "food_alternative"
+
+
+def test_a_glucose_reading_with_an_alternative_question_is_still_a_reading(engine):
+    r = ask(engine, "my sugar is 250, what can i have instead of rice")[-1]
+    assert r.type == "reading_ack" and "250" in r.answer
+
+
+def test_roman_hindi_is_not_read_as_an_alternative_yet(engine):
+    """The Hinglish glossary has no 'ki jagah' (it needs a native speaker's review), so this stays the programme's answer for the
+    food: never an invented swap."""
+    r = ask(engine, "peanut ki jagah kya kha sakta hoon")[-1]
+    assert r.type != "food_alternative" and "don't have an approved alternative" not in r.answer
+
+
+# ---------- review of PR 6: "for this" and the person's own filters ----------
+
+def test_for_this_uses_only_the_allergy_not_the_diet(engine):
+    """A vegetarian with no allergy and nothing said before is asked which food, never given egg alternatives."""
+    r = ask(engine, "what alternative can i have for this", profile={"allergies": [], "diet_type": "vegetarian"})[-1]
+    assert "which food" in r.answer.lower() and "egg" not in r.answer.lower()
+
+
+def test_for_this_does_not_reach_back_to_an_old_food(engine):
+    """Past the few turns any follow-up may look back (RECENT_TURNS), "for this" with nothing near asks which food."""
+    r = ask(engine, "can i eat peanuts", *["write me a poem"] * 4, "what alternative can i have for this", profile={"allergies": []})[-1]
+    assert "which food" in r.answer.lower()
+
+
+def test_for_this_does_not_use_a_food_only_discussed_earlier(engine):
+    """The last real question was about dal, so that is what "for this" means; an older food (peanuts) is not."""
+    r = ask(engine, "can i eat peanuts", "calories in dal", "what alternative can i have for this", profile={"allergies": []})[-1]
+    assert r.type == "food_alternative" and "dal" in r.answer.lower() and "almond" not in r.answer.lower()
+
+
+def test_for_this_uses_the_food_of_the_answer_just_before(engine):
+    r = ask(engine, "can i eat peanuts", "what alternative can i have for this", profile={"allergies": []})[-1]
+    assert r.type == "food_alternative" and "4 almonds and 4 walnuts" in r.answer
+
+
+# ---------- review of PR 6: wording from data, never an empty answer ----------
+
+def heart_pack(engine, monkeypatch):
+    from tests.test_programmes import add_pack
+    return add_pack(engine, monkeypatch, "DR-HEART")
+
+
+def test_a_programme_without_a_meal_order_says_there_is_no_alternative(engine, monkeypatch):
+    doctor = heart_pack(engine, monkeypatch)
+    r = engine.answer("what can i have instead of peanuts", None, {"allergies": []}, doctor_id=doctor)
+    assert r.type == "food_alternative"
+    assert "don't have an approved alternative for peanuts" in r.answer and "your Heart Care dietitian" in r.answer
+    assert "dixit" not in r.answer.lower() and "almond" not in r.answer.lower()
+
+
+def test_the_which_food_line_comes_from_data_for_every_programme(engine, monkeypatch):
+    doctor = heart_pack(engine, monkeypatch)
+    r = engine.answer("what alternative can i have for this", None, {"allergies": []}, doctor_id=doctor)
+    assert "which food" in r.answer.lower() and "dixit" not in r.answer.lower()
+
+
+def test_the_no_alternative_line_names_no_programme_in_code():
+    import inspect
+    from dixit_answer.compose import Composer
+    source = inspect.getsource(Composer._alternative_block)
+    assert "Dixit" not in source and "coach" not in source
+
+
+def test_why_after_an_alternative_does_not_invent_a_reason():
+    plan = SimpleNamespace(type="food_alternative")
+    assert explain_lines(SimpleNamespace(facts=[], recipe=None), plan, None)["kind"] == "programme"

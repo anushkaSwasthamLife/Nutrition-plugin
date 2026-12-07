@@ -89,7 +89,12 @@ MEAL_PROTOCOL = re.compile(r"\b(\d{1,2}\s*(?:am|pm)|after \d{1,2}|before \d{1,2}
 FREQUENCY = re.compile(r"\b(every (two|three|2|3|4|four|few) hours|small meals|frequent meals|small frequent|five meals|six meals|"
                        r"eat more often|eating more often|more meals|three meals|how many meals)\b")
 # "what alternative can i have for this", "instead of peanuts", "substitute for milk": a request for the programme's other option for a food
-ALTERNATIVE = re.compile(r"\b(?:alternatives?|alternate|substitutes?|substitution|replacement|replace|swap|in place of|instead of|instead)\b")
+# Bare "replace", "replacement" and "instead" are left out: "meal replacement shake ok?" is not a request for an alternative.
+ALTERNATIVE = re.compile(r"\b(?:alternatives?|alternate|substitutes?|substitution|swap|in place of|instead of|can replace|to replace)\b|\binstead\s*$")
+# "can i eat poha instead of rice", "is jaggery ok instead of sugar": a yes/no question about a food. It keeps its allowed / not-allowed
+# answer, which always shows the programme's position on the food. "what can i have instead of rice" has a wh-word and is a request.
+YES_NO = re.compile(r"^(?:can|may|should|could) (?:i|we)\b|\b(?:is|are) (?:it |this |that )?(?:\w+ ){0,3}(?:ok|okay|allowed|fine|safe|permitted|alright)\b")
+WH_WORD = re.compile(r"\b(?:what|which|whats)\b")
 PERMISSION = re.compile(r"\b(allowed|permitted|in the program|in the protocol|as per the program|does the program allow)\b")
 ALLOWED = re.compile(r"\b(can i (eat|have|take|drink)|should i (eat|have)|is it ok to (eat|have)|may i (eat|have))\b")
 CHOICE = re.compile(r"\b(cheat (?:day|meal)|treat day|binge|what (should|can|do) i (eat|have|cook)|what to eat|which (sabji|vegetable|food|foods|dal|fruit)|"
@@ -259,7 +264,8 @@ def classify(cleaned: str, foods: list[str], index: FoodIndex) -> str:
         return "special_diet"
     if foods and len(cleaned.split()) <= 4 and NUTRIENT_WORDS.search(cleaned) and not COMPARE.search(cleaned):
         return "neutral_nutrient_lookup"                   # "dal protein", "idli kcal"
-    if ALTERNATIVE.search(cleaned) and (foods or PRONOUNS & set(cleaned.split())):
+    if (ALTERNATIVE.search(cleaned) and (foods or PRONOUNS & set(cleaned.split()))
+            and not PERMISSION.search(cleaned) and not (YES_NO.search(cleaned) and not WH_WORD.search(cleaned))):
         return "food_alternative"
     if CHOICE.search(cleaned) or ((GOAL.search(cleaned) or PLAN_REQUEST.search(cleaned)) and not (INGREDIENTS.search(cleaned) and foods)):
         return "food_choice_guidance"
@@ -721,8 +727,10 @@ def understand(text: str, state, index: FoodIndex, word_lists: dict, recipe_find
         if rest in {"neutral_nutrient_lookup", "neutral_food_comparison"}:
             question_type = rest                           # "calories and GI of dal": the calories are answered, the GI declined
     if question_type == "food_alternative" and not foods:
-        # "for this": the food the last answer was about, else the last food talked about; with neither, the answer uses the person's allergies
-        foods = list((getattr(state, "last_question", None) or {}).get("foods") or [])[:2] or list(state.foods_discussed[-1:])
+        # "for this": the food the answer just before was about (only the previous turn counts, like a follow-up question);
+        # with none, the answer uses the person's allergies
+        last = getattr(state, "last_question", None) or {}
+        foods = list(last.get("foods") or [])[:2] if last.get("turn") == state.turn else []
         u.foods = list(foods)
     u.frequency_question = bool(FREQUENCY.search(cleaned)) and question_type == "meal_protocol_application"
     if question_type == "out_of_scope" and not u.slot_fill and parse_status(cleaned):

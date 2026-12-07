@@ -41,6 +41,8 @@ NEUTRAL_TEXTS = {
     "between_meals_none": "Your doctor or dietitian decides whether you eat between meals.",
     "position_none": "{Food} can be part of your meals; please ask {coach} how it fits your plan.",
     "draft_meal_place": "a home-cooked main dish; a sabji or dal",
+    "alternative_none": "I don't have an approved alternative for {food} yet. Please ask {coach} what to use instead.",
+    "alternative_which": "Tell me which food you'd like an alternative for, and I'll check what the programme offers.",
     "portion": "I can't give amounts to eat or drink. Please ask {coach} if you want to talk about amounts.",
     "plan_refusal": "I can't write a meal plan or diet chart. I can suggest dishes for a meal if you tell me what you have.",
     "metric_refusal": "Insulin demand, glycaemic index and glycaemic load aren't part of the approved nutrition data, so I can't give or "

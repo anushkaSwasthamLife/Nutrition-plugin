@@ -25,7 +25,7 @@ def explain_lines(draft, plan, library) -> dict | None:
         lines.append("The nutrition shown for a dish is calculated from the USDA values of its ingredients.")
         return {"kind": "recipe", "lines": lines}
     facts = getattr(draft, "facts", None) or []
-    programme = plan.type in {"food_allowed", "protocol_permission", "personal_suitability", "food_choice_guidance", "meal_protocol_application",
+    programme = plan.type in {"food_allowed", "protocol_permission", "personal_suitability", "food_choice_guidance", "food_alternative", "meal_protocol_application",
                               "protocol_explain", "status_dependent_protocol_question", "support_struggle"}
     if facts:
         seen, lines = set(), ([NO_REASON] if programme else [])
